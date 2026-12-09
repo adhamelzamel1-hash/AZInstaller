@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.1.2",
-  "apk": "AZInstaller-1.1.2.apk",
-  "sha256": "3d5d04fec285b5a0095af5aebfa628969b9e464ec688e9322e4ede458ed736d6",
-  "notes": "Background update checks every 30 minutes with a notification as soon as AZ Auto, AZ Downloader, or Az installer has a newer release."
+  "versionCode": 5,
+  "versionName": "1.1.3",
+  "apk": "AZInstaller-1.1.3.apk",
+  "sha256": "98daed799e48500058c3893c38af7a2251edc13a57548a6938012c8c0ec8fe18",
+  "notes": "Background update checks every 30 minutes with a notification as soon as any AZ app has a newer release."
 }
