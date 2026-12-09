@@ -18,13 +18,18 @@
         android:supportsRtl="true"
         android:theme="@style/ManagerTheme">
         <activity
-            android:name=".ManagerActivity"
-            android:exported="true">
+            android:name=".SplashActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true"
+            android:theme="@style/SplashTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ManagerActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

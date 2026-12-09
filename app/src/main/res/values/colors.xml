@@ -4,4 +4,5 @@
     <color name="manager_text">#172033</color>
     <color name="manager_muted">#58657A</color>
     <color name="manager_primary">#3157D5</color>
+    <color name="splash_background">#0B0F17</color>
 </resources>
