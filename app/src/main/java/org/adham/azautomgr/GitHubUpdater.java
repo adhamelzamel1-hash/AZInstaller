@@ -69,7 +69,6 @@ public final class GitHubUpdater {
     }
 
     public static void check(Context context, AppSpec spec, CheckCallback callback) {
-        Context appContext = context.getApplicationContext();
         EXECUTOR.execute(() -> {
             Release release = null;
             String error = null;
@@ -83,6 +82,10 @@ public final class GitHubUpdater {
             String message = error;
             MAIN.post(() -> callback.onResult(result, message));
         });
+    }
+
+    public static Release checkNow(AppSpec spec) throws Exception {
+        return fetchLatestRelease(spec);
     }
 
     public static void download(Context context, AppSpec spec, Release release,

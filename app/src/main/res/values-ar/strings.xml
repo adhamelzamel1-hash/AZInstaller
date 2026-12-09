@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">مثبّت Az</string>
     <string name="manager_title">مثبّت Az</string>
-    <string name="manager_subtitle">نزّل وحدّث كل تطبيقات AZ من مكان واحد.</string>
+    <string name="manager_subtitle">نزّل وحدّث كل تطبيقات AZ من مكان واحد، مع تنبيه فور توفر أي تحديث.</string>
     <string name="manager_check_all">التحقق من كل التطبيقات</string>
     <string name="manager_checking">جارٍ التحقق من أحدث إصدار…</string>
     <string name="manager_not_installed">غير مثبّت · أحدث إصدار %1$s</string>
@@ -34,4 +34,8 @@
     <string name="manager_shizuku_failed">فشل التثبيت عبر Shizuku: %1$s</string>
     <string name="manager_shizuku_success">تم تثبيت أو تحديث %1$s عبر Shizuku.</string>
     <string name="manager_shizuku_version_mismatch">أبلغ مثبّت الحزم بالنجاح لكن الإصدار المثبّت غير مطابق.</string>
+    <string name="notify_channel">تحديثات التطبيقات</string>
+    <string name="notify_channel_description">تنبيهات عند توفر إصدار أحدث من تطبيقات AZ.</string>
+    <string name="notify_title_one">يتوفر تحديث لتطبيق AZ</string>
+    <string name="notify_title_many">يتوفر %1$d تحديثات لتطبيقات AZ</string>
 </resources>

@@ -2,12 +2,14 @@ package org.adham.azautomgr;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.TypedValue;
@@ -100,7 +102,16 @@ public final class ManagerActivity extends Activity {
 
         setContentView(scroll);
         Shizuku.addRequestPermissionResultListener(permissionResultListener);
+        requestNotificationPermission();
         checkAll();
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7022);
+        }
     }
 
     @Override
@@ -117,6 +128,7 @@ public final class ManagerActivity extends Activity {
                 installDownloadedApk(card);
             } else if (card.refreshAfterInstaller) {
                 card.refreshAfterInstaller = false;
+                InstallerApp.requestImmediateCheck(this);
                 checkCard(card, null);
             }
         }
@@ -141,6 +153,11 @@ public final class ManagerActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(spec.iconRes);
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable iconTile = new GradientDrawable();
+        iconTile.setColor(0xFFF2F4F8);
+        iconTile.setCornerRadius(dp(14));
+        icon.setBackground(iconTile);
+        icon.setClipToOutline(true);
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(56), dp(56));
         header.addView(icon, iconParams);
 
@@ -440,6 +457,7 @@ public final class ManagerActivity extends Activity {
             }
             card.state.setText(getString(R.string.manager_shizuku_success,
                     card.spec.displayName));
+            InstallerApp.requestImmediateCheck(this);
             checkCard(card, null);
         });
     }

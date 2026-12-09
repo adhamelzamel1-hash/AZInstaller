@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Az installer</string>
     <string name="manager_title">Az installer</string>
-    <string name="manager_subtitle">Download and update every AZ app from one place.</string>
+    <string name="manager_subtitle">Download and update every AZ app from one place. You get a notification as soon as an update is ready.</string>
     <string name="manager_check_all">Check all apps</string>
     <string name="manager_checking">Checking for the latest release…</string>
     <string name="manager_not_installed">Not installed · latest version %1$s</string>
@@ -34,4 +34,8 @@
     <string name="manager_shizuku_failed">Shizuku installation failed: %1$s</string>
     <string name="manager_shizuku_success">%1$s was installed or updated with Shizuku.</string>
     <string name="manager_shizuku_version_mismatch">The package manager reported success, but the installed version did not match.</string>
+    <string name="notify_channel">App updates</string>
+    <string name="notify_channel_description">Alerts when a newer AZ app release is available.</string>
+    <string name="notify_title_one">AZ app update available</string>
+    <string name="notify_title_many">%1$d AZ app updates available</string>
 </resources>

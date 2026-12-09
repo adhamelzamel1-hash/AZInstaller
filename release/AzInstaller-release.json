@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
-  "apk": "AZInstaller-1.1.0.apk",
-  "sha256": "6518357f011aada7f9a3bded899b7a7d2f6ade716562b173bfcfa2faae1aaed7",
-  "notes": "First all-apps release: installs and updates AZ Auto, AZ Downloader, and Az installer itself, with checksum and signature verification."
+  "versionCode": 4,
+  "versionName": "1.1.2",
+  "apk": "AZInstaller-1.1.2.apk",
+  "sha256": "3d5d04fec285b5a0095af5aebfa628969b9e464ec688e9322e4ede458ed736d6",
+  "notes": "Background update checks every 30 minutes with a notification as soon as AZ Auto, AZ Downloader, or Az installer has a newer release."
 }
