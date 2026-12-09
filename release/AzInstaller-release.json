@@ -1,0 +1,7 @@
+{
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "apk": "AZInstaller-1.1.0.apk",
+  "sha256": "6518357f011aada7f9a3bded899b7a7d2f6ade716562b173bfcfa2faae1aaed7",
+  "notes": "First all-apps release: installs and updates AZ Auto, AZ Downloader, and Az installer itself, with checksum and signature verification."
+}

@@ -1,0 +1,7 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apk": "AZ-Downloader.apk",
+  "sha256": "5c10d2bb66b15dcde280ad2f33410e39eb96e5b7cbbd0217cf2814f8a7c5aa51",
+  "notes": "First public release: preview YouTube videos and playlists, queue more videos while downloading, MP4 video or MP3 audio, saved through Android's storage picker."
+}

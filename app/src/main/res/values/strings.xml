@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Az installer</string>
+    <string name="manager_title">Az installer</string>
+    <string name="manager_subtitle">Download and update every AZ app from one place.</string>
+    <string name="manager_check_all">Check all apps</string>
+    <string name="manager_checking">Checking for the latest release…</string>
+    <string name="manager_not_installed">Not installed · latest version %1$s</string>
+    <string name="manager_update_available">Installed %1$s · %2$s available</string>
+    <string name="manager_up_to_date">Installed %1$s · up to date</string>
+    <string name="manager_install">Install</string>
+    <string name="manager_update">Update</string>
+    <string name="manager_install_shizuku">Update with Shizuku</string>
+    <string name="manager_download_start">Downloading the verified %1$s package…</string>
+    <string name="manager_downloading">Downloading… %1$d%%</string>
+    <string name="manager_check_failed">Could not check for updates: %1$s</string>
+    <string name="manager_download_failed">Could not download the update: %1$s</string>
+    <string name="manager_install_permission">Allow Az installer to install apps, then return here. Android will still ask you to confirm installation.</string>
+    <string name="manager_install_started">Opening Android’s installer for %1$s. Confirm the installation there.</string>
+    <string name="manager_no_installer">No Android package installer is available.</string>
+    <string name="manager_no_browser">No browser is available to open the Shizuku link.</string>
+    <string name="manager_modes_note">Every package is checked against its known signing certificate before installation. Standard installation uses Android’s installer; Shizuku installation is optional and requires your explicit approval.</string>
+    <string name="manager_shizuku_title">Install through Shizuku?</string>
+    <string name="manager_shizuku_confirmation">Shizuku grants Az installer shell-level access to install the verified %1$s package without Android’s usual installer confirmation. Continue only if you intend to install this verified update.</string>
+    <string name="manager_shizuku_continue">Continue</string>
+    <string name="manager_shizuku_setup_title">Set up Shizuku</string>
+    <string name="manager_shizuku_not_running">Shizuku is not running. Install and start Shizuku, then try again.</string>
+    <string name="manager_shizuku_unsupported">This Shizuku version is too old. Update Shizuku to version 11 or newer.</string>
+    <string name="manager_shizuku_open">Open or download Shizuku</string>
+    <string name="manager_shizuku_guide">Setup guide</string>
+    <string name="manager_shizuku_permission_request">Grant Az installer permission in Shizuku, then return here.</string>
+    <string name="manager_shizuku_permission_denied">Shizuku permission was not granted.</string>
+    <string name="manager_shizuku_installing">Installing the verified %1$s package with Shizuku…</string>
+    <string name="manager_shizuku_failed">Shizuku installation failed: %1$s</string>
+    <string name="manager_shizuku_success">%1$s was installed or updated with Shizuku.</string>
+    <string name="manager_shizuku_version_mismatch">The package manager reported success, but the installed version did not match.</string>
+</resources>

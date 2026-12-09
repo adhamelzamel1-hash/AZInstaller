@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="manager_background">#F3F5F9</color>
+    <color name="manager_text">#172033</color>
+    <color name="manager_muted">#58657A</color>
+    <color name="manager_primary">#3157D5</color>
+</resources>
