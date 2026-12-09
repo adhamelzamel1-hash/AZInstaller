@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.1.4",
-  "apk": "AZInstaller-1.1.4.apk",
-  "sha256": "0c19f6edbc89e11cb57712991158b14ca72159847251c2e2a22bb26ed6a30915",
+  "versionCode": 7,
+  "versionName": "1.1.5",
+  "apk": "AZInstaller-1.1.5.apk",
+  "sha256": "f7af3bc54759976899bde8578871e68f72ba0dae15c93ff156b18ec65ea04f8e",
   "notes": "New animated splash screen: the AZ logo scales in with a soft glow on a dark navy background."
 }
