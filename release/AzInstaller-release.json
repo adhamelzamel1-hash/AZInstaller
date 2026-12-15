@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.1.5",
-  "apk": "AZInstaller-1.1.5.apk",
-  "sha256": "f7af3bc54759976899bde8578871e68f72ba0dae15c93ff156b18ec65ea04f8e",
-  "notes": "New animated splash screen: the AZ logo scales in with a soft glow on a dark navy background."
+  "versionCode": 8,
+  "versionName": "1.2.0",
+  "apk": "AZInstaller-1.2.0.apk",
+  "sha256": "4b2d504521e6d84c8b68dc690f6bace3cb8d2487b6e498c3495eb644345d52e4",
+  "notes": "Install through Android's own installer: with Shizuku, Az installer opens the verified package in Android's system installer with Google Play as the install source, so the app is recognised on Android Auto and keeps its data. New Repair install (keeps data) for apps whose install source is not Google Play, and every app now shows its install source."
 }

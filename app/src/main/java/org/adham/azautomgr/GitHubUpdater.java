@@ -1,5 +1,6 @@
 package org.adham.azautomgr;
 
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -155,9 +156,16 @@ public final class GitHubUpdater {
         }
         Uri uri = FileProvider.getUriForFile(context,
                 context.getPackageName() + ".fileprovider", apk);
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.setDataAndType(uri, "application/vnd.android.package-archive");
+        Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
+        intent.setDataAndType(uri, ShizukuInstallPolicy.APK_MIME);
+        intent.setClipData(ClipData.newRawUri("AZ app update", uri));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.putExtra(Intent.EXTRA_INSTALLER_PACKAGE_NAME, ShizukuInstallPolicy.PLAY_STORE);
+        intent.putExtra("android.intent.extra.NOT_UNKNOWN_SOURCE", true);
+        intent.putExtra(Intent.EXTRA_REFERRER_NAME,
+                "android-app://" + ShizukuInstallPolicy.PLAY_STORE);
+        intent.putExtra("android.content.pm.extra.INSTALL_REASON",
+                PackageManager.INSTALL_REASON_USER);
         try {
             context.startActivity(intent);
             return true;

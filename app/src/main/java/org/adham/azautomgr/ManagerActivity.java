@@ -11,6 +11,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.View;
@@ -25,6 +27,8 @@ import android.widget.TextView;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import rikka.shizuku.Shizuku;
 
@@ -33,8 +37,12 @@ public final class ManagerActivity extends Activity {
     private static final int NOTES_LIMIT = 240;
 
     private final List<AppCard> cards = new ArrayList<>();
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Handler pollHandler = new Handler(Looper.getMainLooper());
     private Button checkAllButton;
     private boolean checkingAll;
+    private boolean polling;
+    private boolean awaitingRepair;
     private AppCard awaitingShizukuCard;
     private final Shizuku.OnRequestPermissionResultListener permissionResultListener =
             (requestCode, grantResult) -> runOnUiThread(
@@ -44,25 +52,34 @@ public final class ManagerActivity extends Activity {
         final AppSpec spec;
         final TextView state;
         final TextView notes;
+        final TextView source;
+        final TextView pending;
         final ProgressBar progress;
         final Button installButton;
         final Button shizukuButton;
+        final Button repairButton;
         GitHubUpdater.Release release;
         File pendingInstall;
         boolean checking;
         boolean busy;
+        boolean repairBusy;
         boolean refreshAfterInstaller;
+        boolean awaitingInstall;
         long installedCode;
         String installedName;
 
-        AppCard(AppSpec spec, TextView state, TextView notes, ProgressBar progress,
-                Button installButton, Button shizukuButton) {
+        AppCard(AppSpec spec, TextView state, TextView notes, TextView source,
+                TextView pending, ProgressBar progress, Button installButton,
+                Button shizukuButton, Button repairButton) {
             this.spec = spec;
             this.state = state;
             this.notes = notes;
+            this.source = source;
+            this.pending = pending;
             this.progress = progress;
             this.installButton = installButton;
             this.shizukuButton = shizukuButton;
+            this.repairButton = repairButton;
         }
     }
 
@@ -117,7 +134,16 @@ public final class ManagerActivity extends Activity {
     @Override
     protected void onDestroy() {
         Shizuku.removeRequestPermissionResultListener(permissionResultListener);
+        pollHandler.removeCallbacksAndMessages(null);
+        worker.shutdownNow();
         super.onDestroy();
+    }
+
+    @Override
+    protected void onPause() {
+        polling = false;
+        pollHandler.removeCallbacksAndMessages(null);
+        super.onPause();
     }
 
     @Override
@@ -130,8 +156,11 @@ public final class ManagerActivity extends Activity {
                 card.refreshAfterInstaller = false;
                 InstallerApp.requestImmediateCheck(this);
                 checkCard(card, null);
+            } else {
+                updateSource(card);
             }
         }
+        startPolling();
     }
 
     private View buildCard(AppSpec spec) {
@@ -184,6 +213,18 @@ public final class ManagerActivity extends Activity {
         notes.setVisibility(View.GONE);
         card.addView(notes, fullWidth());
 
+        TextView source = text("", 13, false);
+        source.setTextColor(getColor(R.color.manager_muted));
+        source.setPadding(0, dp(6), 0, 0);
+        source.setVisibility(View.GONE);
+        card.addView(source, fullWidth());
+
+        TextView pending = text("", 13, false);
+        pending.setTextColor(getColor(R.color.manager_primary));
+        pending.setPadding(0, dp(6), 0, 0);
+        pending.setVisibility(View.GONE);
+        card.addView(pending, fullWidth());
+
         ProgressBar progress = new ProgressBar(this, null,
                 android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -204,10 +245,17 @@ public final class ManagerActivity extends Activity {
         shizukuParams.topMargin = dp(8);
         card.addView(shizukuButton, shizukuParams);
 
-        AppCard model = new AppCard(spec, state, notes, progress, installButton,
-                shizukuButton);
+        Button repairButton = button(getString(R.string.manager_repair), false);
+        repairButton.setVisibility(View.GONE);
+        LinearLayout.LayoutParams repairParams = fullWidth();
+        repairParams.topMargin = dp(8);
+        card.addView(repairButton, repairParams);
+
+        AppCard model = new AppCard(spec, state, notes, source, pending, progress,
+                installButton, shizukuButton, repairButton);
         installButton.setOnClickListener(view -> downloadAndInstall(model, false));
         shizukuButton.setOnClickListener(view -> confirmShizukuInstall(model));
+        repairButton.setOnClickListener(view -> confirmRepair(model));
         cards.add(model);
         return card;
     }
@@ -254,11 +302,13 @@ public final class ManagerActivity extends Activity {
             if (error != null) {
                 card.release = null;
                 card.state.setText(getString(R.string.manager_check_failed, error));
+                updateSource(card);
                 return;
             }
             card.release = latest;
             card.installedCode = GitHubUpdater.installedVersionCode(this, card.spec);
             card.installedName = GitHubUpdater.installedVersionName(this, card.spec);
+            updateSource(card);
             boolean actionable = card.installedCode == 0
                     || latest.versionCode > card.installedCode;
             if (card.installedCode == 0) {
@@ -359,6 +409,7 @@ public final class ManagerActivity extends Activity {
     }
 
     private void requestShizukuPermission(AppCard card) {
+        awaitingRepair = false;
         if (!Shizuku.pingBinder()) {
             showShizukuSetup(card);
             return;
@@ -389,9 +440,15 @@ public final class ManagerActivity extends Activity {
             return;
         }
         AppCard card = awaitingShizukuCard;
+        boolean repair = awaitingRepair;
         awaitingShizukuCard = null;
+        awaitingRepair = false;
         if (grantResult == PackageManager.PERMISSION_GRANTED) {
-            downloadAndInstall(card, true);
+            if (repair) {
+                repairNow(card);
+            } else {
+                downloadAndInstall(card, true);
+            }
         } else {
             card.state.setText(R.string.manager_shizuku_permission_denied);
         }
@@ -437,12 +494,11 @@ public final class ManagerActivity extends Activity {
         card.shizukuButton.setEnabled(false);
         card.progress.setIndeterminate(true);
         card.progress.setVisibility(View.VISIBLE);
-        long expectedVersion = card.release.versionCode;
-        ShizukuInstaller.install(this, apk, error -> {
+        card.pendingInstall = null;
+        ShizukuInstaller.install(this, card.spec, apk, error -> {
             if (isDestroyed()) {
                 return;
             }
-            card.pendingInstall = null;
             card.progress.setIndeterminate(false);
             card.progress.setVisibility(View.GONE);
             card.installButton.setEnabled(true);
@@ -451,14 +507,13 @@ public final class ManagerActivity extends Activity {
                 card.state.setText(getString(R.string.manager_shizuku_failed, error));
                 return;
             }
-            if (GitHubUpdater.installedVersionCode(this, card.spec) != expectedVersion) {
-                card.state.setText(R.string.manager_shizuku_version_mismatch);
-                return;
-            }
-            card.state.setText(getString(R.string.manager_shizuku_success,
+            card.state.setText(getString(R.string.manager_install_started,
                     card.spec.displayName));
-            InstallerApp.requestImmediateCheck(this);
-            checkCard(card, null);
+            card.refreshAfterInstaller = true;
+            card.awaitingInstall = true;
+            showPending(card, getString(R.string.manager_pending_waiting,
+                    card.spec.displayName));
+            startPolling();
         });
     }
 
@@ -481,6 +536,192 @@ public final class ManagerActivity extends Activity {
             card.state.setText(R.string.manager_no_installer);
         }
     }
+
+    private void confirmRepair(AppCard card) {
+        if (card.repairBusy) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.manager_repair_title, card.spec.displayName))
+                .setMessage(getString(R.string.manager_repair_confirmation,
+                        card.spec.displayName))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.manager_repair_continue,
+                        (dialog, which) -> requestRepairPermission(card))
+                .show();
+    }
+
+    private void requestRepairPermission(AppCard card) {
+        if (!Shizuku.pingBinder()) {
+            showShizukuSetup(card);
+            return;
+        }
+        try {
+            if (Shizuku.isPreV11()) {
+                card.state.setText(R.string.manager_shizuku_unsupported);
+                return;
+            }
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                repairNow(card);
+                return;
+            }
+            awaitingShizukuCard = card;
+            awaitingRepair = true;
+            card.state.setText(R.string.manager_shizuku_permission_request);
+            Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST);
+        } catch (IllegalStateException unavailable) {
+            awaitingShizukuCard = null;
+            awaitingRepair = false;
+            card.state.setText(R.string.manager_shizuku_not_running);
+        }
+    }
+
+    private void repairNow(AppCard card) {
+        if (card.repairBusy) {
+            return;
+        }
+        card.repairBusy = true;
+        card.installButton.setEnabled(false);
+        card.shizukuButton.setEnabled(false);
+        card.repairButton.setEnabled(false);
+        card.progress.setIndeterminate(true);
+        card.progress.setVisibility(View.VISIBLE);
+        card.state.setText(getString(R.string.manager_repair_preparing,
+                card.spec.displayName));
+        worker.execute(() -> {
+            File apk;
+            try {
+                apk = RepairApk.prepare(this, card.spec);
+            } catch (Exception failure) {
+                String message = failure.getMessage() == null
+                        ? failure.getClass().getSimpleName() : failure.getMessage();
+                runOnUiThread(() -> finishRepair(card,
+                        getString(R.string.manager_repair_failed, message)));
+                return;
+            }
+            ShizukuInstaller.repair(this, card.spec, apk, error -> {
+                if (isDestroyed()) {
+                    return;
+                }
+                if (error != null) {
+                    finishRepair(card, getString(R.string.manager_repair_failed, error));
+                    return;
+                }
+                finishRepair(card, getString(R.string.manager_install_started,
+                        card.spec.displayName));
+                card.refreshAfterInstaller = true;
+                card.awaitingInstall = true;
+                showPending(card, getString(R.string.manager_pending_waiting,
+                        card.spec.displayName));
+                startPolling();
+            });
+        });
+    }
+
+    private void finishRepair(AppCard card, String message) {
+        if (isDestroyed()) {
+            return;
+        }
+        card.repairBusy = false;
+        card.progress.setIndeterminate(false);
+        card.progress.setVisibility(View.GONE);
+        card.installButton.setEnabled(true);
+        card.shizukuButton.setEnabled(true);
+        card.repairButton.setEnabled(true);
+        card.state.setText(message);
+    }
+
+    private void updateSource(AppCard card) {
+        InstallSource source = InstallSource.read(this, card.spec.packageName);
+        if (!source.installed) {
+            card.source.setVisibility(View.GONE);
+            card.repairButton.setVisibility(View.GONE);
+            return;
+        }
+        boolean expected = source.matchesExpected(getPackageManager(),
+                getPackageName() + ".downloads");
+        card.source.setVisibility(View.VISIBLE);
+        boolean carApp = Catalog.AZ_AUTO.packageName.equals(card.spec.packageName);
+        if (expected) {
+            card.source.setText(carApp
+                    ? R.string.manager_source_ok : R.string.manager_source_ok_generic);
+            card.source.setTextColor(getColor(R.color.manager_primary));
+        } else {
+            card.source.setText(getString(carApp
+                            ? R.string.manager_source_other
+                            : R.string.manager_source_other_generic,
+                    label(source.installing), label(source.initiating)));
+            card.source.setTextColor(0xFFB45309);
+        }
+        card.repairButton.setVisibility(View.VISIBLE);
+        card.repairButton.setEnabled(!card.repairBusy);
+    }
+
+    private String label(String packageName) {
+        return packageName == null || packageName.isEmpty()
+                ? getString(R.string.manager_source_unknown) : packageName;
+    }
+
+    private void showPending(AppCard card, String message) {
+        card.pending.setText(message);
+        card.pending.setVisibility(View.VISIBLE);
+    }
+
+    private void startPolling() {
+        if (polling || isFinishing() || isDestroyed()) {
+            return;
+        }
+        polling = true;
+        pollHandler.post(pollRunnable);
+    }
+
+    private final Runnable pollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!polling || isFinishing() || isDestroyed()) {
+                return;
+            }
+            boolean again = false;
+            for (AppCard card : cards) {
+                InstallTracker.Pending pending = InstallTracker.poll(
+                        ManagerActivity.this, card.spec);
+                switch (pending.status) {
+                    case WAITING:
+                        card.awaitingInstall = true;
+                        showPending(card, getString(R.string.manager_pending_waiting,
+                                card.spec.displayName));
+                        again = true;
+                        break;
+                    case FINISHED:
+                        card.awaitingInstall = false;
+                        card.refreshAfterInstaller = false;
+                        showPending(card, getString(R.string.manager_pending_finished,
+                                card.spec.displayName));
+                        InstallerApp.requestImmediateCheck(ManagerActivity.this);
+                        checkCard(card, null);
+                        break;
+                    case EXPIRED:
+                        card.awaitingInstall = false;
+                        card.refreshAfterInstaller = false;
+                        showPending(card, getString(R.string.manager_pending_expired,
+                                card.spec.displayName));
+                        updateSource(card);
+                        break;
+                    default:
+                        if (card.awaitingInstall) {
+                            card.awaitingInstall = false;
+                            card.pending.setVisibility(View.GONE);
+                        }
+                        break;
+                }
+            }
+            if (again) {
+                pollHandler.postDelayed(this, 2000);
+            } else {
+                polling = false;
+            }
+        }
+    };
 
     private Button button(String label, boolean primary) {
         Button button = new Button(this);
